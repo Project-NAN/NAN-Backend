@@ -1,25 +1,20 @@
 import express from 'express';
 import { connectDB } from './db.js';
-
-const db = await connectDB();
-const users = db.collection('users');
+import usersRouter from './routes/users.js';
 
 const app = express();
+
+// Middleware to parse incoming JSON request bodies
 app.use(express.json());
 
-app.post('/users', async (req, res) => {
-  const { name, email } = req.body ?? {};
-  if (!name || !email) {
-    return res.status(400).json({ error: 'name and email are required' });
-  }
-  const user = { name, email, createdAt: new Date() };
-  const { insertedId } = await users.insertOne(user);
-  res.status(201).json({ _id: insertedId, ...user });
-});
+// Connect to MongoDB and store the db instance in app.locals
+// so all routes can access it via req.app.locals.db
+const db = await connectDB();
+app.locals.db = db;
 
-app.get('/users', async (req, res) => {
-  res.json(await users.find().toArray());
-});
+// Mount the users router — all routes inside it are prefixed with /users
+app.use('/users', usersRouter);
 
+// Start the server on the port defined in .env, or fallback to 3000
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
