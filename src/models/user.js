@@ -1,38 +1,71 @@
-export const UserStatus = Object.freeze({
-  ACTIVE: 'active',
-  INACTIVE: 'inactive',
-  BANNED: 'banned',
-});
+import { UserStatus, UserType } from './enums.js';
 
-export const UserType = Object.freeze({
-  REGULAR: 'regular',
-  TRUSTED: 'trusted',
-});
-
-// Allowed values for the status field — any other value will be rejected
 export const VALID_STATUSES = Object.values(UserStatus);
-
-// Allowed values for the user_type field — any other value will be rejected
 export const VALID_USER_TYPES = Object.values(UserType);
 
-// Builds a new user document with all required fields and default values.
-// This keeps the document shape in one place — if the schema changes,
-// you only update it here, not inside the route.
-export function createUserDocument({ display_name, user_type, user_rating, status }) {
-  const now = new Date();
+export class User {
+  #display_name;
+  #user_type;
+  #user_rating;
+  #status;
+  #created_at;
+  #updated_at;
+  #last_login_at;
 
-  return {
-    // TODO: When authentication is implemented, replace this auto-generated ObjectId
-    // with the UID from your auth provider (e.g., Firebase/Auth0).
-    // Example: pass `_id: authUid` here after verifying the token in middleware.
-    // For now, MongoDB auto-generates a unique ObjectId for _id.
+  constructor({ display_name, user_type, user_rating, status }) {
+    if (!display_name || typeof display_name !== 'string' || !display_name.trim()) {
+      throw new Error('display_name is required and must be a non-empty string');
+    }
 
-    display_name,                           // User's display name, e.g. "John Doe"
-    user_type: user_type ?? UserType.REGULAR, // Must be 'regular' or 'trusted', defaults to 'regular'
-    user_rating: user_rating ?? 0,  // Numeric rating, defaults to 0 if not provided
-    status,                         // Must be one of: 'active', 'inactive', 'banned'
-    created_at: now,                // Timestamp when the user was first created
-    updated_at: now,                // Timestamp of last update (same as created_at on creation)
-    last_login_at: null,            // Will be set when user logs in for the first time
-  };
+    const resolvedType = user_type ?? UserType.REGULAR;
+    if (!VALID_USER_TYPES.includes(resolvedType)) {
+      throw new Error(`user_type must be one of: ${VALID_USER_TYPES.join(', ')}`);
+    }
+
+    const resolvedStatus = status ?? UserStatus.ACTIVE;
+    if (!VALID_STATUSES.includes(resolvedStatus)) {
+      throw new Error(`status must be one of: ${VALID_STATUSES.join(', ')}`);
+    }
+
+    if (user_rating !== undefined && (typeof user_rating !== 'number' || user_rating < 0)) {
+      throw new Error('user_rating must be a non-negative number');
+    }
+
+    const now = new Date();
+    this.#display_name = display_name.trim();
+    this.#user_type = resolvedType;
+    this.#user_rating = user_rating ?? 0;
+    this.#status = resolvedStatus;
+    this.#created_at = now;
+    this.#updated_at = now;
+    this.#last_login_at = null;
+  }
+
+  get display_name()   { return this.#display_name; }
+  get user_type()      { return this.#user_type; }
+  get user_rating()    { return this.#user_rating; }
+  get status()         { return this.#status; }
+  get created_at()     { return this.#created_at; }
+  get updated_at()     { return this.#updated_at; }
+  get last_login_at()  { return this.#last_login_at; }
+
+  changeUserType(newType) {
+    if (!VALID_USER_TYPES.includes(newType)) {
+      throw new Error(`Invalid user type: "${newType}". Must be one of: ${VALID_USER_TYPES.join(', ')}`);
+    }
+    this.#user_type = newType;
+    this.#updated_at = new Date();
+  }
+
+  toDocument() {
+    return {
+      display_name:  this.#display_name,
+      user_type:     this.#user_type,
+      user_rating:   this.#user_rating,
+      status:        this.#status,
+      created_at:    this.#created_at,
+      updated_at:    this.#updated_at,
+      last_login_at: this.#last_login_at,
+    };
+  }
 }
