@@ -1,8 +1,9 @@
 import express from 'express';
 import { connectDB } from './db.js';
-import { errorHandler } from './middlewares/error-handler.js';
-import { createFeedsClient, createFeedsModule } from './modules/feeds/index.js';
+import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
+import { createFeedsModule } from './modules/feeds/index.js';
 import { createPostsModule } from './modules/posts/index.js';
+import { createZonesModule } from './modules/zones/index.js';
 
 const db = await connectDB();
 const users = db.collection('users');
@@ -24,10 +25,11 @@ app.get('/users', async (req, res) => {
   res.json(await users.find().toArray());
 });
 
-// Posts call the feeds API over HTTP; set FEEDS_API_URL if feeds run elsewhere.
-const feedsClient = createFeedsClient({ baseUrl: () => process.env.FEEDS_API_URL ?? `http://127.0.0.1:${PORT}` });
-app.use('/posts', createPostsModule({ db, feedsClient }));
-app.use('/feeds', createFeedsModule({ db }));
+const zones = createZonesModule({ db });
+const feeds = createFeedsModule({ db, zones });
+app.use('/posts', createPostsModule({ db, zones, feeds: feeds.service }));
+app.use('/feeds', feeds.router);
+app.use(notFoundHandler);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 3000;

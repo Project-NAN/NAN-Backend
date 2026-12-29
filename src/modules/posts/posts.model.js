@@ -1,42 +1,34 @@
 import { PostStatus } from './posts.types.js';
 
-export class Post {
-  #document;
-
-  /** `content` must already be validated by posts.schema.js. */
-  constructor({ id, author, content, zoneId, createdAt, durationMs }) {
-    this.#document = {
-      _id: id,
-      author: { ...author },
-      ui_type: content.ui_type,
-      group_type: content.group_type,
-      created_at: createdAt,
-      expiration: new Date(createdAt.getTime() + durationMs),
-      title: content.title,
-      body: content.body,
-      image: content.image,
-      poll: content.poll ? structuredClone(content.poll) : null,
-      zone_id: zoneId,
-      user_location_created_at: null,
-      status: PostStatus.ACTIVE,
-      replies_id: [],
-      resolved_at: null,
-      resolved_by: null,
-    };
-  }
-
-  toDocument() {
-    const doc = this.#document;
-    return {
-      ...doc,
-      author: { ...doc.author },
-      poll: doc.poll ? structuredClone(doc.poll) : null,
-      replies_id: [...doc.replies_id],
-    };
-  }
+/**
+ * Builds the stored post. `content` must already be validated by posts.schema.js.
+ * @returns {import('./posts.types.js').PostDocument}
+ */
+export function buildPost({ id, author, content, zoneId, createdAt, durationMs }) {
+  return {
+    _id: id,
+    author: { ...author },
+    ui_type: content.ui_type,
+    group_type: content.group_type,
+    created_at: createdAt,
+    expiration: new Date(createdAt.getTime() + durationMs),
+    title: content.title,
+    body: content.body,
+    image: content.image,
+    poll: content.poll ? structuredClone(content.poll) : null,
+    zone_id: zoneId,
+    user_location_created_at: null,
+    status: PostStatus.ACTIVE,
+    replies_id: [],
+    resolved_at: null,
+    resolved_by: null,
+  };
 }
 
-/** API representation. `user_location_created_at` is never returned. */
+/**
+ * API representation. `user_location_created_at` is never returned.
+ * @param {import('./posts.types.js').PostDocument} doc
+ */
 export function toPostResponse(doc) {
   return {
     id: doc._id.toString(),
@@ -55,7 +47,7 @@ export function toPostResponse(doc) {
     poll: doc.poll,
     zone_id: doc.zone_id,
     status: doc.status,
-    replies_id: doc.replies_id.map(replyId => replyId.toString()),
+    reply_count: doc.replies_id.length,
     resolved_at: doc.resolved_at,
     resolved_by: doc.resolved_by?.toString() ?? null,
   };

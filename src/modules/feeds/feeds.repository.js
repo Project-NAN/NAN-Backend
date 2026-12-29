@@ -1,13 +1,12 @@
 import { PostStatus } from '../posts/posts.types.js';
-import { FEED_CAPACITY } from './feeds.types.js';
+
+export const FEED_CAPACITY = 200;
 
 export function createFeedsRepository(db) {
   const feeds = db.collection('feeds');
   const posts = db.collection('posts');
 
   return {
-    findZone: zoneId => db.collection('zones').findOne({ _id: zoneId, active: true }),
-    findPost: postId => posts.findOne({ _id: postId }),
     findFeed: zoneId => feeds.findOne({ _id: zoneId }),
 
     findVisiblePosts: (zoneId, postIds, { cursor, now, limit }) => posts
@@ -21,15 +20,13 @@ export function createFeedsRepository(db) {
       .limit(limit)
       .toArray(),
 
-    /** Adds the id once, keeps ids newest first and caps the list (MongoDB 5.2+). */
-    addPost: (zoneId, postId, now) => feeds.findOneAndUpdate(
-      { _id: zoneId },
-      [
-        { $set: { next_posts: { $slice: [{ $sortArray: { input: { $setUnion: ['$posts', [postId]] }, sortBy: -1 } }, FEED_CAPACITY] } } },
-        { $set: { updated_at: { $cond: [{ $eq: ['$posts', '$next_posts'] }, '$updated_at', now] }, posts: '$next_posts' } },
-        { $unset: 'next_posts' },
-      ],
-      { returnDocument: 'after' },
-    ),
+    /** Pushes the id to the front once and caps the list. Returns false if the feed does not exist. */
+    async addPost(zoneId, postId, now) {
+      const { matchedCount } = await feeds.updateOne(
+        { _id: zoneId, posts: { $ne: postId } },
+        { $push: { posts: { $each: [postId], $position: 0, $slice: FEED_CAPACITY } }, $set: { updated_at: now } },
+      );
+      return matchedCount > 0 || (await feeds.countDocuments({ _id: zoneId }, { limit: 1 })) > 0;
+    },
   };
 }

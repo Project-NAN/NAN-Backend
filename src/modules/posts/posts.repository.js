@@ -4,7 +4,6 @@ export function createPostsRepository(db) {
   const posts = db.collection('posts');
 
   return {
-    findZone: zoneId => db.collection('zones').findOne({ _id: zoneId, active: true }),
     findUser: userId => db.collection('users').findOne({ _id: userId }),
     insert: post => posts.insertOne(post),
     findById: postId => posts.findOne({ _id: postId }),

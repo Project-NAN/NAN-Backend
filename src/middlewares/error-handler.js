@@ -1,4 +1,8 @@
-import { ApiError } from '../common/errors.js';
+import { ApiError, notFound } from '../common/errors.js';
+
+export function notFoundHandler(_req, _res, next) {
+  next(notFound('Endpoint not found'));
+}
 
 export function errorHandler(error, _req, res, _next) {
   if (error instanceof ApiError) {
