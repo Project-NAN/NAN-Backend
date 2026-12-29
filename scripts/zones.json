@@ -1,0 +1,4 @@
+[
+  { "_id": "DEMO-A", "name": "A", "label": "Demo zone A", "active": true },
+  { "_id": "DEMO-B", "name": "B", "label": "Demo zone B", "active": true }
+]
