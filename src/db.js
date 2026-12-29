@@ -9,3 +9,7 @@ export async function connectDB() {
   console.log('Connected to MongoDB');
   return db;
 }
+
+export async function closeDB() {
+  await client.close();
+}
