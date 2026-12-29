@@ -1,10 +1,10 @@
-// Seeds zones ({ _id, name, label, active }) and one empty feed per zone.
+// Seeds zones ({ _id, name, label, active }) and one empty feed per zone, and creates indexes.
 // Dry run by default; pass --apply to write to the configured database.
-// --apply also upgrades older databases: renames zone_feeds to feeds and removes hex_id.
+// Databases seeded by an earlier version of this branch: run scripts/migrate-zone-feeds.js first.
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseZoneId } from '../src/common/validators.js';
-import { Feed } from '../src/modules/feeds/feeds.model.js';
+import { buildFeed } from '../src/modules/feeds/feeds.model.js';
 
 const ZONE_FIELDS = ['_id', 'name', 'label', 'active'];
 
@@ -29,17 +29,6 @@ for (const zone of zones) {
   seen.add(zone._id);
 }
 
-/** Renames the old zone_feeds collection to feeds, keeping existing feed documents. */
-async function renameLegacyFeeds(db) {
-  const names = (await db.listCollections({}, { nameOnly: true }).toArray()).map(c => c.name);
-  if (!names.includes('zone_feeds')) return false;
-  if (names.includes('feeds')) {
-    throw new Error('Both zone_feeds and feeds exist; merge or remove one before seeding');
-  }
-  await db.collection('zone_feeds').rename('feeds');
-  return true;
-}
-
 if (!process.argv.includes('--apply')) {
   console.log(JSON.stringify({ dry_run: true, zones: zones.map(zone => zone._id) }));
 } else {
@@ -47,13 +36,10 @@ if (!process.argv.includes('--apply')) {
   const { connectDB, closeDB } = await import('../src/db.js');
   const db = await connectDB();
   try {
-    // Must run before the feed upserts below, which would otherwise create an empty feeds collection.
-    const renamed = await renameLegacyFeeds(db);
-    const zonesCleaned = await db.collection('zones').updateMany({ hex_id: { $exists: true } }, { $unset: { hex_id: '' } });
-    const feedsCleaned = await db.collection('feeds').updateMany({ hex_id: { $exists: true } }, { $unset: { hex_id: '' } });
-
-    await db.collection('posts').createIndex({ zone_id: 1, _id: -1 });
-    await db.collection('posts').createIndex({ expiration: 1 }, { expireAfterSeconds: 604_800 });
+    const posts = db.collection('posts');
+    await posts.createIndex({ zone_id: 1, _id: -1 });
+    await posts.createIndex({ 'author.id': 1, created_at: -1 });
+    await posts.createIndex({ expiration: 1 }, { expireAfterSeconds: 604_800 });
 
     for (const zone of zones) {
       // The seed file is the source of truth for each zone's name, label and active flag.
@@ -63,15 +49,10 @@ if (!process.argv.includes('--apply')) {
         { upsert: true },
       );
       // Existing feeds keep their post ids.
-      const feed = new Feed({ zone_id: zone._id }).toDocument();
-      await db.collection('feeds').updateOne({ _id: zone._id }, { $setOnInsert: feed }, { upsert: true });
+      await db.collection('feeds').updateOne({ _id: zone._id }, { $setOnInsert: buildFeed(zone._id) }, { upsert: true });
     }
 
-    console.log(JSON.stringify({
-      zones_seeded: zones.length,
-      renamed_zone_feeds: renamed,
-      hex_id_removed: { zones: zonesCleaned.modifiedCount, feeds: feedsCleaned.modifiedCount },
-    }));
+    console.log(JSON.stringify({ zones_seeded: zones.length }));
   } finally {
     await closeDB();
   }
