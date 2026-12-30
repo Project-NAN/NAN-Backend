@@ -58,3 +58,25 @@ curl -X POST http://localhost:3000/users \
 ```bash
 curl http://localhost:3000/users
 ```
+
+## Seed sample posts and feeds
+
+With the service running, execute this separately from the project root:
+
+```bash
+node scripts/seed.js
+```
+
+The script calls the APIs to create 9 unique users, 50 posts shared across those
+authors, and 4 unique feeds containing 13, 13, 12, and 12 posts. Each post belongs
+to exactly one of these feeds. It prints the user IDs, feed IDs, and post counts.
+
+To target a different running service:
+
+```bash
+API_BASE_URL=http://localhost:3001 node scripts/seed.js
+```
+
+Use a development/test database, not production. Each run adds a new dataset;
+it does not clear existing data. If a request fails, the script exits non-zero
+and leaves any records already created.

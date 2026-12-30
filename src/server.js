@@ -1,5 +1,7 @@
 import express from 'express';
 import { connectDB } from './db.js';
+import { createPostRouter } from './posts/post.routes.js';
+import { createFeedRouter } from './feed/feed.routes.js';
 
 const db = await connectDB();
 const users = db.collection('users');
@@ -20,6 +22,9 @@ app.post('/users', async (req, res) => {
 app.get('/users', async (req, res) => {
   res.json(await users.find().toArray());
 });
+
+app.use('/posts', createPostRouter(db));
+app.use('/feed', createFeedRouter(db));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
