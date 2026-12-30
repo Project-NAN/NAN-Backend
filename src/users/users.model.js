@@ -1,4 +1,4 @@
-import { UserStatus, UserType } from './enums.js';
+import { UserStatus, UserType } from './users.enums.js';
 
 export const VALID_STATUSES = Object.values(UserStatus);
 export const VALID_USER_TYPES = Object.values(UserType);

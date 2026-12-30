@@ -1,6 +1,6 @@
 import express from 'express';
 import { connectDB } from './db.js';
-import usersRouter from './routes/users.js';
+import usersRouter from './users/users.routes.js';
 
 const app = express();
 

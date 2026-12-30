@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { ObjectId } from 'mongodb';
-import { VALID_STATUSES, VALID_USER_TYPES, User } from '../models/user.js';
-import { UserStatus, UserType } from '../models/enums.js';
+import { VALID_STATUSES, VALID_USER_TYPES, User } from './users.model.js';
+import { UserStatus, UserType } from './users.enums.js';
 
 const router = Router();
 
