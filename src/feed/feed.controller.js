@@ -35,5 +35,40 @@ export function createFeedController(repository) {
         res.status(500).json({ error: 'Failed to fetch feed' });
       }
     },
+
+    async getFeedPage(req, res) {
+      const { limit = '20', cursor } = req.query;
+      if (typeof limit !== 'string' || !/^[1-9]\d*$/.test(limit) || Number(limit) > 50) {
+        return res.status(400).json({ error: 'limit must be an integer between 1 and 50' });
+      }
+
+      let after = null;
+      if (cursor !== undefined) {
+        try {
+          if (typeof cursor !== 'string' || !/^[A-Za-z0-9_-]+$/.test(cursor)) {
+            throw new Error('Invalid cursor encoding');
+          }
+          const decoded = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+          if (typeof decoded?.created_at !== 'string'
+            || !Number.isFinite(Date.parse(decoded.created_at))
+            || typeof decoded?._id !== 'string'
+            || !ObjectId.isValid(decoded._id)) {
+            throw new Error('Invalid cursor fields');
+          }
+          after = { created_at: new Date(decoded.created_at), _id: new ObjectId(decoded._id) };
+        } catch {
+          return res.status(400).json({ error: 'cursor must be a valid next_cursor from a feed page' });
+        }
+      }
+
+      try {
+        const feed = await repository.getFeedPage(req.params.id, Number(limit), after);
+        if (!feed) return res.status(404).json({ error: 'Feed not found' });
+        res.json(feed);
+      } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to fetch feed page' });
+      }
+    },
   };
 }

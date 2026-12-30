@@ -64,7 +64,6 @@ export function buildPost(input) {
     created_at: new Date(),
     expiration: input.expiration != null ? new Date(input.expiration) : null,
     status: 'active',
-    replies_id: [],
     resolved_at: null,
     resolved_by: null,
   };

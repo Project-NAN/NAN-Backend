@@ -8,6 +8,7 @@ export function createFeedRouter(db) {
 
   router.post('/', controller.addPost);
   router.get('/:id', controller.getFeed);
+  router.get('/:id/page', controller.getFeedPage);
 
   return router;
 }

@@ -20,7 +20,9 @@ Create posts and read them back. Base path: `/posts`.
 
 At least one of `title`, `body`, `image`, `video` or `poll` must be sent.
 
-The server sets `_id`, `created_at`, `status` (`active`), `replies_id` (`[]`), `resolved_at` and `resolved_by` (`null`). These can't be sent by the client.
+The server sets `_id`, `created_at`, `status` (`active`), `resolved_at` and `resolved_by` (`null`). Client-supplied values for these fields are ignored.
+
+Future replies should reference the post's `_id` using a `post_id` field in the replies collection. No separate reply reference is stored on new posts, and creating a post does not create a reply record. Existing database records are unchanged.
 
 ```bash
 curl -X POST http://localhost:3000/posts \
@@ -32,6 +34,8 @@ curl -X POST http://localhost:3000/posts \
     "cluster_id": "cluster-1",
     "user_location_created_at": "Koramangala",
     "title": "Best biryani nearby?",
+    "image": "https://example.com/image.jpg",
+    "video": "https://example.com/video.mp4",
     "poll": { "options": ["Place A", "Place B"] }
   }'
 ```
@@ -46,6 +50,7 @@ Responses:
 
 ```bash
 curl http://localhost:3000/posts/<post_id>
+curl http://localhost:3000/posts/6b350e29ae75933bf4c6d0d8
 ```
 
 Responses: `200` the post, `404` if it doesn't exist or the id is invalid.
